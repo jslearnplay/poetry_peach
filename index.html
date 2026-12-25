@@ -1,0 +1,1124 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>題都城南莊｜純課本互動繪本</title>
+  <!-- 載入 Google Fonts：古典明體與現代黑體 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@500;700;900&display=swap" rel="stylesheet" />
+  <!-- 載入 Tailwind CSS 輔助響應式排版 -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --bg-paper: #FAF6F0;
+      --bg-card: #FFFDF9;
+      --peach: #D9536F;
+      --peach-light: #F7D8DF;
+      --peach-soft: #FDF0F3;
+      --ink: #2B2A29;
+      --ink-muted: #6E6A65;
+      --teal: #4A6670;
+      --teal-light: #E7EFF2;
+      --border: #E8DFD1;
+      --shadow: 0 10px 30px rgba(74, 58, 45, 0.08);
+      --radius: 18px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: 'Noto Sans TC', sans-serif;
+      background-color: var(--bg-paper);
+      background-image:
+        radial-gradient(circle at 12% 10%, rgba(217, 83, 111, 0.06) 0%, transparent 35%),
+        radial-gradient(circle at 88% 85%, rgba(74, 102, 112, 0.07) 0%, transparent 40%);
+      color: var(--ink);
+      line-height: 1.75;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .font-serif-tc { font-family: 'Noto Serif TC', serif; }
+
+    /* 飄落桃花瓣畫布 */
+    #petal-canvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 50;
+      transition: opacity 0.4s ease;
+    }
+    #petal-canvas.hidden-canvas { opacity: 0; }
+
+    /* 印章樣式 */
+    .seal {
+      width: 46px;
+      height: 46px;
+      border-radius: 10px;
+      background: var(--peach);
+      color: #fff;
+      font-family: 'Noto Serif TC', serif;
+      font-weight: 900;
+      font-size: 1.15rem;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 4px 12px rgba(217, 83, 111, 0.3);
+      letter-spacing: 2px;
+      line-height: 1.1;
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    /* 導覽列 */
+    .nav-bar {
+      background: rgba(255, 253, 249, 0.92);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px;
+      box-shadow: var(--shadow);
+      scrollbar-width: none;
+    }
+    .nav-bar::-webkit-scrollbar { display: none; }
+
+    .nav-btn {
+      flex: 1;
+      white-space: nowrap;
+      border: none;
+      background: transparent;
+      color: var(--ink-muted);
+      font-size: 0.95rem;
+      font-weight: 500;
+      padding: 10px 16px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+    .nav-btn:hover { color: var(--peach); background: var(--peach-soft); }
+    .nav-btn.active {
+      background: var(--peach);
+      color: #fff;
+      font-weight: 700;
+      box-shadow: 0 4px 12px rgba(217, 83, 111, 0.28);
+    }
+
+    /* 頁籤切換動畫 */
+    .section-panel {
+      display: none;
+      animation: fadeUp 0.38s ease;
+    }
+    .section-panel.active { display: block; }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* 卡片基底 */
+    .paper-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    /* 工具按鈕 */
+    .tool-btn {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--ink);
+      padding: 8px 15px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s;
+    }
+    .tool-btn:hover { border-color: var(--peach); color: var(--peach); }
+    .tool-btn.primary { background: var(--peach); color: #fff; border-color: var(--peach); }
+    .tool-btn.primary:hover { background: #c4435f; color: #fff; }
+    .tool-btn.active-toggle { background: var(--teal); color: #fff; border-color: var(--teal); }
+
+    /* 模組一：詩詞展示 */
+    .poem-stage {
+      background: linear-gradient(180deg, #FFFDF9 0%, #FDF6F0 100%);
+      border: 1px solid #EFE4D6;
+      border-radius: 16px;
+      position: relative;
+    }
+
+    .meter-badge {
+      display: none;
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      border: 2px solid var(--peach);
+      color: var(--peach);
+      font-family: 'Noto Serif TC', serif;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      background: rgba(255, 255, 255, 0.92);
+      transform: rotate(3deg);
+    }
+    .poem-stage.show-meter .meter-badge { display: inline-block; }
+
+    .poem-lines {
+      font-family: 'Noto Serif TC', serif;
+      font-size: 1.85rem;
+      font-weight: 700;
+      line-height: 2.3;
+      letter-spacing: 6px;
+    }
+
+    .kw {
+      cursor: pointer;
+      border-bottom: 2px dashed var(--peach);
+      padding-bottom: 2px;
+      transition: background 0.2s, color 0.2s;
+      border-radius: 4px;
+    }
+    .kw:hover { background: var(--peach-soft); color: var(--peach); }
+
+    .rhyme {
+      display: inline-block;
+      transition: all 0.3s;
+    }
+    .poem-stage.show-meter .rhyme {
+      color: var(--peach);
+      background: var(--peach-soft);
+      border: 2px solid var(--peach);
+      border-radius: 50%;
+      padding: 0 5px;
+      box-shadow: 0 0 12px rgba(217, 83, 111, 0.3);
+    }
+
+    .rhyme-note { display: none; }
+    .poem-stage.show-meter .rhyme-note { display: block; }
+
+    /* 模組二：時光對照拉桿 */
+    .compare-wrapper {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 2px solid var(--border);
+      background: #EFE8DC;
+      user-select: none;
+      box-shadow: var(--shadow);
+    }
+    .compare-layer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+    .compare-layer img,
+    .compare-layer svg {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .compare-top { clip-path: inset(0 50% 0 0); }
+
+    .compare-label {
+      position: absolute;
+      top: 14px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: #fff;
+      backdrop-filter: blur(4px);
+      pointer-events: none;
+      z-index: 4;
+    }
+    .label-left { left: 14px; background: rgba(217, 83, 111, 0.88); }
+    .label-right { right: 14px; background: rgba(74, 102, 112, 0.88); }
+
+    .compare-divider {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      width: 3px;
+      background: #fff;
+      box-shadow: 0 0 10px rgba(0, 0, 0, 0.4);
+      pointer-events: none;
+      z-index: 5;
+    }
+    .compare-handle {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: #fff;
+      color: var(--peach);
+      border: 3px solid var(--peach);
+      display: grid;
+      place-items: center;
+      font-weight: 900;
+      font-size: 1rem;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+      pointer-events: none;
+      z-index: 6;
+    }
+    .compare-range {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      cursor: ew-resize;
+      z-index: 7;
+    }
+
+    /* 模組三：拼圖與 3D 翻翻卡 */
+    .puzzle-slot {
+      min-height: 54px;
+      border: 2px dashed #D6C8B8;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Noto Serif TC', serif;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--ink-muted);
+      background: #FCF9F4;
+      cursor: pointer;
+      transition: all 0.2s;
+      padding: 8px;
+    }
+    .puzzle-slot.filled {
+      border-style: solid;
+      border-color: var(--teal);
+      background: var(--teal-light);
+      color: var(--ink);
+    }
+    .puzzle-slot.correct {
+      border-color: #3E8E63;
+      background: #E8F6EE;
+      color: #256140;
+    }
+    .puzzle-slot.wrong {
+      border-color: var(--peach);
+      background: var(--peach-soft);
+      color: var(--peach);
+    }
+
+    .puzzle-chip {
+      padding: 10px 18px;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      font-family: 'Noto Serif TC', serif;
+      font-size: 1.1rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.04);
+      transition: all 0.2s;
+    }
+    .puzzle-chip:hover { border-color: var(--peach); transform: translateY(-2px); }
+    .puzzle-chip.used { opacity: 0.35; pointer-events: none; }
+
+    .flip-card {
+      perspective: 1000px;
+      height: 220px;
+      cursor: pointer;
+    }
+    .flip-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-style: preserve-3d;
+    }
+    .flip-card.flipped .flip-inner { transform: rotateY(180deg); }
+    .flip-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      border-radius: 16px;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      border: 1px solid var(--border);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.05);
+    }
+    .flip-front {
+      background: linear-gradient(135deg, #FFFDF9 0%, #FDF2F4 100%);
+    }
+    .flip-back {
+      background: linear-gradient(135deg, #4A6670 0%, #344B54 100%);
+      color: #fff;
+      transform: rotateY(180deg);
+    }
+
+    /* 模組四：測驗選項 */
+    .opt-btn {
+      text-align: left;
+      padding: 13px 16px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: #fff;
+      font-size: 0.98rem;
+      cursor: pointer;
+      transition: all 0.2s;
+      color: var(--ink);
+    }
+    .opt-btn:hover:not(:disabled) { border-color: var(--peach); background: var(--peach-soft); }
+    .opt-btn.correct { background: #E8F6EE; border-color: #3E8E63; color: #1E5638; font-weight: 700; }
+    .opt-btn.wrong { background: #FDECEC; border-color: #D9536F; color: #A62B45; }
+
+    @media (max-width: 640px) {
+      .poem-lines { font-size: 1.35rem; letter-spacing: 3px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- 背景飄落桃花瓣 Canvas -->
+  <canvas id="petal-canvas"></canvas>
+
+  <!-- 頁首 -->
+  <header class="relative z-10 max-w-5xl mx-auto px-5 pt-7 pb-4 flex flex-wrap items-center justify-between gap-4">
+    <div class="flex items-center gap-3.5">
+      <div class="seal">桃花</div>
+      <div>
+        <h1 class="font-serif-tc text-2xl sm:text-3xl font-black tracking-widest text-[#2B2A29]">題都城南莊</h1>
+        <p class="text-sm text-[#6E6A65]">唐・崔護｜課本精華互動繪本</p>
+      </div>
+    </div>
+    <button id="toggle-petals" type="button" class="bg-[#FFFDF9] border border-[#E8DFD1] text-[#4A6670] hover:border-[#D9536F] hover:text-[#D9536F] px-4 py-2 rounded-full text-sm font-medium transition cursor-pointer">
+      🌸 飄落花瓣：開
+    </button>
+  </header>
+
+  <!-- 頂部四頁籤導覽列 -->
+  <nav class="sticky top-2.5 z-30 max-w-5xl mx-auto px-5 mb-6">
+    <div class="nav-bar flex gap-1.5 overflow-x-auto" role="tablist">
+      <button class="nav-btn active" data-target="sec-poem" type="button">📜 詩詞賞析館</button>
+      <button class="nav-btn" data-target="sec-compare" type="button">⏳ 去年 vs. 今年</button>
+      <button class="nav-btn" data-target="sec-games" type="button">🧩 課文練習與諺語</button>
+      <button class="nav-btn" data-target="sec-quiz" type="button">🏆 課本隨堂測驗</button>
+    </div>
+  </nav>
+
+  <!-- 主內容區 -->
+  <main class="relative z-10 max-w-5xl mx-auto px-5 pb-16">
+    <!-- 模組一：詩詞賞析館 -->
+    <section id="sec-poem" class="section-panel active">
+      <div class="paper-card p-5 sm:p-7">
+        <h2 class="font-serif-tc text-xl sm:text-2xl font-bold mb-1.5">📜 詩詞賞析館</h2>
+        <p class="text-sm sm:text-base text-[#6E6A65] mb-5">點擊詩中有虛線底線的關鍵字，可查看課本注釋與修辭秘密；也能聆聽朗讀或查看格律與押韻。</p>
+
+        <!-- 輔助工具列 -->
+        <div class="flex flex-wrap items-center gap-2.5 pb-5 mb-6 border-b border-dashed border-[#E8DFD1]">
+          <button class="tool-btn primary" id="btn-speak" type="button">🔊 朗讀全詩</button>
+          <button class="tool-btn" id="btn-trans" type="button">📖 白話詩意與賞析</button>
+          <button class="tool-btn" id="btn-meter" type="button">🔖 看格律與押韻</button>
+        </div>
+
+        <!-- 語音不支援提示（取代 alert） -->
+        <div id="speech-notice" class="hidden mb-4 px-4 py-2.5 rounded-xl bg-[#FDF0F3] text-[#D9536F] text-sm font-medium border border-[#F7D8DF]">
+          提醒：您目前的瀏覽器環境不支援語音朗讀功能。
+        </div>
+
+        <!-- 詩詞舞台 -->
+        <div class="poem-stage text-center px-4 py-7" id="poem-stage">
+          <div class="meter-badge">七言絕句</div>
+          <div class="font-serif-tc text-2xl sm:text-3xl font-black tracking-[6px] mb-1">
+            題<span class="kw" data-key="ducheng">都城</span>南莊
+          </div>
+          <div class="font-serif-tc text-[#6E6A65] text-base tracking-widest mb-6">唐・崔護</div>
+
+          <div class="poem-lines" id="poem-lines">
+            <div>
+              去年今日此門<span class="rhyme">中</span>，
+            </div>
+            <div>
+              <span class="kw" data-key="renmian">人面</span>桃花相映<span class="rhyme">紅</span>。
+            </div>
+            <div>
+              <span class="kw" data-key="renmian">人面</span>不知何處去，
+            </div>
+            <div>
+              桃花<span class="kw" data-key="yijiu">依舊</span><span class="kw" data-key="xiao">笑</span>春<span class="rhyme">風</span>。
+            </div>
+          </div>
+
+          <div class="rhyme-note mt-4 text-sm sm:text-base font-bold text-[#D9536F]">
+            ✨ 韻腳字：中（ㄓㄨㄥ）、紅（ㄏㄨㄥˊ）、風（ㄈㄥ） ── 皆押「ㄥ」韻！
+          </div>
+
+          <!-- 互動注釋彈出卡片 -->
+          <div id="kw-popover" class="hidden mt-5 px-5 py-4 bg-white border-l-4 border-[#D9536F] rounded-xl text-left shadow-sm">
+            <h4 id="kw-title" class="text-[#D9536F] font-bold text-base mb-1"></h4>
+            <p id="kw-body" class="text-sm sm:text-base text-[#2B2A29]"></p>
+          </div>
+        </div>
+
+        <!-- 白話詩意與賞析區塊 -->
+        <div id="translation-box" class="hidden mt-5 p-5 rounded-2xl bg-[#E7EFF2] text-[#2B2A29]">
+          <h4 class="font-serif-tc text-[#4A6670] font-bold text-lg mb-2">📖 課本白話詩意</h4>
+          <p class="text-sm sm:text-base mb-3">
+            去年的今天，在長安城南邊的這戶人家裡，姑娘美麗的臉龐和桃花相映照，秀麗動人。今天，那位姑娘不知道去哪裡了，只有桃花依舊迎著春風，開得和去年一樣紅豔。
+          </p>
+          <h4 class="font-serif-tc text-[#4A6670] font-bold text-lg mb-2 pt-3 border-t border-dashed border-[#C7D6DC]">✨ 課本賞析</h4>
+          <p class="text-sm sm:text-base">
+            崔護路過長安城南邊，向一位美麗的姑娘要水喝。第二年他重遊舊地，卻不知姑娘到哪裡去了。當時他即興寫下了這首詩，含蓄的表達他對姑娘的思念。
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 模組二：去年 vs. 今年 時光對照拉桿 -->
+    <section id="sec-compare" class="section-panel">
+      <div class="paper-card p-5 sm:p-7">
+        <h2 class="font-serif-tc text-xl sm:text-2xl font-bold mb-1.5">⏳ 「去年 vs. 今年」時光對照拉桿</h2>
+        <p class="text-sm sm:text-base text-[#6E6A65] mb-5">左右拖曳中間的圓形拉桿，在同一個門框與桃樹下，感受「人面桃花相映紅」到「人面不知何處去」的時空反差。</p>
+
+        <div class="compare-wrapper">
+          <!-- 底層：今年（右側顯示） -->
+          <div class="compare-layer">
+            <img src="this-year.jpg" alt="今年大門深鎖題詩" onerror="this.style.display='none'" />
+            <!-- 內建精緻水彩風 SVG 墊底插畫：今年大門深鎖題詩 -->
+            <svg viewBox="0 0 800 450" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+              <defs>
+                <linearGradient id="skyThis" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#8EBCD1" />
+                  <stop offset="100%" stop-color="#EAF3F6" />
+                </linearGradient>
+                <linearGradient id="wallThis" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#E0CEB5" />
+                  <stop offset="100%" stop-color="#CBB597" />
+                </linearGradient>
+              </defs>
+              <rect width="800" height="450" fill="url(#skyThis)" />
+              <!-- 遠山與田野 -->
+              <path d="M430 290 Q540 230 650 270 T800 255 L800 350 L430 350 Z" fill="#A9BFC4" opacity="0.7" />
+              <path d="M0 325 Q240 295 450 320 T800 305 L800 450 L0 450 Z" fill="#C4D3B2" />
+              <path d="M0 370 Q420 350 800 390 L800 450 L0 450 Z" fill="#D8C6AC" />
+              <!-- 泥土院牆與屋瓦 -->
+              <rect x="55" y="160" width="390" height="215" fill="url(#wallThis)" stroke="#8A745B" stroke-width="3" />
+              <polygon points="40,165 250,112 460,165" fill="#68766A" stroke="#49544B" stroke-width="2" />
+              <!-- 緊閉深鎖的雙扉木門 -->
+              <rect x="180" y="185" width="138" height="190" fill="#8D6C50" stroke="#5A422E" stroke-width="4" />
+              <line x1="249" y1="185" x2="249" y2="375" stroke="#5A422E" stroke-width="3" />
+              <!-- 門上鐵環與鎖頭 -->
+              <circle cx="249" cy="285" r="10" fill="none" stroke="#36312E" stroke-width="4" />
+              <rect x="242" y="292" width="14" height="16" rx="3" fill="#4A433E" />
+              <!-- 門上淡淡題詩筆跡 -->
+              <g stroke="#3B2E26" stroke-width="1.8" opacity="0.65">
+                <line x1="275" y1="210" x2="275" y2="265" stroke-dasharray="6 4" />
+                <line x1="292" y1="210" x2="292" y2="265" stroke-dasharray="6 4" />
+              </g>
+              <!-- 孤單書生在門前題詩 -->
+              <circle cx="348" cy="264" r="15" fill="#3B474E" />
+              <path d="M328 283 Q348 276 368 287 L382 372 L318 372 Z" fill="#5D737E" />
+              <line x1="330" y1="298" x2="298" y2="270" stroke="#5D737E" stroke-width="9" stroke-linecap="round" />
+              <line x1="298" y1="270" x2="288" y2="262" stroke="#3B2E26" stroke-width="3" stroke-linecap="round" />
+              <!-- 探出院牆的盛開桃樹 -->
+              <path d="M85 160 Q145 85 275 72 T470 108" fill="none" stroke="#5B3F31" stroke-width="12" stroke-linecap="round" />
+              <g fill="#E6738B" opacity="0.92">
+                <circle cx="150" cy="98" r="24" /><circle cx="212" cy="78" r="28" />
+                <circle cx="282" cy="76" r="26" /><circle cx="352" cy="94" r="24" />
+                <circle cx="425" cy="108" r="20" /><circle cx="192" cy="124" r="20" />
+              </g>
+              <g fill="#F8BCC9">
+                <circle cx="510" cy="145" r="5" /><circle cx="585" cy="185" r="4" />
+                <circle cx="475" cy="225" r="5" /><circle cx="645" cy="245" r="4" />
+                <circle cx="545" cy="275" r="4" />
+              </g>
+            </svg>
+          </div>
+
+          <!-- 頂層：去年（左側顯示，由 clip-path 控制） -->
+          <div class="compare-layer compare-top" id="compare-top">
+            <img src="last-year.jpg" alt="去年門內遞水" onerror="if(!this.dataset.triedJog){this.dataset.triedJog='1';this.src='last-year.jog';}else{this.style.display='none';}" />
+            <!-- 內建精緻水彩風 SVG 墊底插畫：去年門內遞水 -->
+            <svg viewBox="0 0 800 450" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+              <defs>
+                <linearGradient id="skyLast" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#FCE0C8" />
+                  <stop offset="100%" stop-color="#FFF7EB" />
+                </linearGradient>
+                <linearGradient id="wallLast" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#EAD8BF" />
+                  <stop offset="100%" stop-color="#D7C1A2" />
+                </linearGradient>
+              </defs>
+              <rect width="800" height="450" fill="url(#skyLast)" />
+              <!-- 暖陽遠山與春野 -->
+              <path d="M430 290 Q540 230 650 270 T800 255 L800 350 L430 350 Z" fill="#C4D4B5" opacity="0.7" />
+              <path d="M0 325 Q240 295 450 320 T800 305 L800 450 L0 450 Z" fill="#B8D49E" />
+              <path d="M0 370 Q420 350 800 390 L800 450 L0 450 Z" fill="#E3D2B6" />
+              <!-- 院牆與敞開木門 -->
+              <rect x="55" y="160" width="390" height="215" fill="url(#wallLast)" stroke="#8A745B" stroke-width="3" />
+              <polygon points="40,165 250,112 460,165" fill="#68766A" stroke="#49544B" stroke-width="2" />
+              <rect x="180" y="185" width="138" height="190" fill="#FFF4DE" stroke="#5A422E" stroke-width="4" />
+              <!-- 門內微笑遞水的姑娘 -->
+              <circle cx="234" cy="258" r="15" fill="#3B2E2A" />
+              <path d="M216 277 Q234 270 252 277 L262 372 L206 372 Z" fill="#F29EB0" />
+              <!-- 遞出的水碗 -->
+              <path d="M268 302 Q280 314 292 302 Z" fill="#C89B6E" stroke="#6E4E32" stroke-width="2" />
+              <!-- 門外要水喝的書生 -->
+              <circle cx="332" cy="264" r="15" fill="#3B474E" />
+              <path d="M312 283 Q332 276 352 287 L362 372 L302 372 Z" fill="#5D737E" />
+              <!-- 盛開桃樹 -->
+              <path d="M85 160 Q145 85 275 72 T470 108" fill="none" stroke="#5B3F31" stroke-width="12" stroke-linecap="round" />
+              <g fill="#EC6E88" opacity="0.94">
+                <circle cx="150" cy="98" r="26" /><circle cx="212" cy="78" r="30" />
+                <circle cx="282" cy="76" r="28" /><circle cx="352" cy="94" r="26" />
+                <circle cx="425" cy="108" r="22" /><circle cx="192" cy="124" r="22" />
+              </g>
+            </svg>
+          </div>
+
+          <span class="compare-label label-left">去年今日・門內遞水</span>
+          <span class="compare-label label-right">今年重遊・大門深鎖</span>
+          <div class="compare-divider" id="compare-divider"></div>
+          <div class="compare-handle" id="compare-handle">⇄</div>
+          <input type="range" min="0" max="100" value="50" class="compare-range" id="compare-range" aria-label="時光對照拉桿" />
+        </div>
+
+        <!-- 對應詩句圖說卡片 -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-5">
+          <div class="p-4 rounded-xl bg-[#FFFDF9] border border-[#E8DFD1] text-sm sm:text-base">
+            <strong class="block text-[#D9536F] font-serif-tc text-base mb-1">🌸 去年今日此門中，人面桃花相映紅</strong>
+            木門敞開，姑娘在盛開的桃花下微笑遞來一杯水，美麗的臉龐與桃花相互映照，秀麗動人。
+          </div>
+          <div class="p-4 rounded-xl bg-[#FFFDF9] border border-[#E8DFD1] text-sm sm:text-base">
+            <strong class="block text-[#4A6670] font-serif-tc text-base mb-1">🍃 人面不知何處去，桃花依舊笑春風</strong>
+            大門深鎖，桃花依舊迎著春風燦爛盛開，卻只剩詩人獨自在門前即興題詩，含蓄傾訴思念。
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 模組三：課文練習與諺語 -->
+    <section id="sec-games" class="section-panel">
+      <!-- 詩句拼圖挑戰 -->
+      <div class="paper-card p-5 sm:p-7 mb-6">
+        <h2 class="font-serif-tc text-xl sm:text-2xl font-bold mb-1.5">🧩 詩句拼圖挑戰</h2>
+        <p class="text-sm sm:text-base text-[#6E6A65] mb-5">請依序點擊下方的詩句積木，拼出完整的《題都城南莊》（點擊已填入的格子可取消）。</p>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5" id="puzzle-slots">
+          <div class="puzzle-slot" data-index="0">第一句</div>
+          <div class="puzzle-slot" data-index="1">第二句</div>
+          <div class="puzzle-slot" data-index="2">第三句</div>
+          <div class="puzzle-slot" data-index="3">第四句</div>
+        </div>
+
+        <div class="flex flex-wrap gap-2.5 mb-5" id="puzzle-bank"></div>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <button class="tool-btn primary" id="btn-check-puzzle" type="button">✔ 檢查順序</button>
+          <button class="tool-btn" id="btn-reset-puzzle" type="button">↺ 重新洗牌</button>
+          <span id="puzzle-msg" class="font-bold text-sm sm:text-base"></span>
+        </div>
+      </div>
+
+      <!-- 課本諺語翻翻卡 -->
+      <div class="paper-card p-5 sm:p-7">
+        <h2 class="font-serif-tc text-xl sm:text-2xl font-bold mb-1.5">🎴 課本諺語情境翻翻卡</h2>
+        <p class="text-sm sm:text-base text-[#6E6A65] mb-5">先讀讀卡片正面的生活小情境，想一想適合課本裡的哪一句諺語，再點擊卡片翻面揭曉答案！</p>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <!-- 諺語卡片 1 -->
+          <div class="flip-card" onclick="this.classList.toggle('flipped')">
+            <div class="flip-inner">
+              <div class="flip-face flip-front">
+                <span class="inline-block self-start text-xs font-bold bg-[#D9536F] text-white px-2.5 py-0.5 rounded-full mb-2.5">生活情境 1</span>
+                <p class="text-sm sm:text-base text-[#2B2A29]">好朋友因為錯過了良緣，或是失去了原本很喜愛的事物而悶悶不樂。這時候可以送給他哪一句諺語來安慰他？</p>
+                <span class="mt-auto text-xs text-[#6E6A65]">👆 點擊翻面看諺語</span>
+              </div>
+              <div class="flip-face flip-back">
+                <h4 class="font-serif-tc text-xl font-bold text-[#FFD9E2] mb-2">天涯何處無芳草</h4>
+                <p class="text-sm sm:text-base leading-relaxed">世上美好的事物或對象非常多，不必為了失去某一人或某一段緣分而過度執著傷心。</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- 諺語卡片 2 -->
+          <div class="flip-card" onclick="this.classList.toggle('flipped')">
+            <div class="flip-inner">
+              <div class="flip-face flip-front">
+                <span class="inline-block self-start text-xs font-bold bg-[#D9536F] text-white px-2.5 py-0.5 rounded-full mb-2.5">生活情境 2</span>
+                <p class="text-sm sm:text-base text-[#2B2A29]">想要吸引優秀的人才一起合作，或是希望好機會主動找上門，最重要的是先充實自身條件、打造良好的環境。</p>
+                <span class="mt-auto text-xs text-[#6E6A65]">👆 點擊翻面看諺語</span>
+              </div>
+              <div class="flip-face flip-back">
+                <h4 class="font-serif-tc text-xl font-bold text-[#FFD9E2] mb-2">家有梧桐樹，自有鳳凰來</h4>
+                <p class="text-sm sm:text-base leading-relaxed">傳說鳳凰只棲息在梧桐樹上，比喻只要自身具備優良的條件，自然能吸引優秀的人才或好事上門。</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 模組四：課本隨堂測驗 -->
+    <section id="sec-quiz" class="section-panel">
+      <div class="paper-card p-5 sm:p-7">
+        <h2 class="font-serif-tc text-xl sm:text-2xl font-bold mb-1.5">🏆 課本隨堂測驗（10 題）</h2>
+        <p class="text-sm sm:text-base text-[#6E6A65] mb-5">測驗題目完全取材自課本內容與重點筆記，每答完一題都會立即顯示詳解！</p>
+
+        <div id="quiz-body">
+          <div class="flex justify-between items-center text-sm text-[#6E6A65] mb-2.5">
+            <span id="q-counter">第 1 / 10 題</span>
+            <span id="q-score">目前得分：0</span>
+          </div>
+          <div class="h-2 bg-[#EFE7DB] rounded-full overflow-hidden mb-6">
+            <div id="progress-fill" class="h-full bg-gradient-to-r from-[#D9536F] to-[#F28B9F] transition-all duration-300" style="width: 0%;"></div>
+          </div>
+
+          <div id="q-text" class="text-lg font-bold mb-4 leading-relaxed"></div>
+          <div id="q-options" class="grid gap-2.5 mb-5"></div>
+          <div id="q-feedback" class="hidden p-4 rounded-xl bg-[#FCF9F4] border-l-4 border-[#4A6670] mb-5 text-sm sm:text-base"></div>
+          <button id="btn-next-q" type="button" class="tool-btn primary hidden">下一題 ➔</button>
+        </div>
+
+        <!-- 測驗結算畫面 -->
+        <div id="quiz-result" class="hidden text-center py-6">
+          <div id="final-score" class="w-28 h-28 rounded-full bg-[#FDF0F3] border-4 border-[#D9536F] text-[#D9536F] font-serif-tc text-3xl font-black grid place-items-center mx-auto mb-4">100</div>
+          <h3 id="final-title" class="font-serif-tc text-xl font-bold mb-1.5"></h3>
+          <p id="final-desc" class="text-sm sm:text-base text-[#6E6A65] mb-5"></p>
+          <button id="btn-retry-quiz" type="button" class="tool-btn primary">↺ 再挑戰一次</button>
+          <div id="wrong-review" class="text-left mt-6 grid gap-3"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    /* ========= 1. 頁籤切換 ========= */
+    const navBtns = document.querySelectorAll('.nav-btn');
+    const sections = document.querySelectorAll('.section-panel');
+    navBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        navBtns.forEach(b => b.classList.remove('active'));
+        sections.forEach(s => s.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(btn.dataset.target).classList.add('active');
+      });
+    });
+
+    /* ========= 2. 飄落桃花瓣動畫 ========= */
+    const canvas = document.getElementById('petal-canvas');
+    const ctx = canvas.getContext('2d');
+    let petalsOn = true;
+    const petals = [];
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    for (let i = 0; i < 24; i++) {
+      petals.push({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        r: 4 + Math.random() * 5,
+        vx: -0.4 + Math.random() * 0.9,
+        vy: 0.6 + Math.random() * 1.1,
+        angle: Math.random() * Math.PI * 2,
+        spin: (Math.random() - 0.5) * 0.03
+      });
+    }
+
+    function drawPetals() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      if (petalsOn) {
+        petals.forEach(p => {
+          p.x += p.vx + Math.sin(p.angle) * 0.4;
+          p.y += p.vy;
+          p.angle += p.spin;
+          if (p.y > canvas.height + 20) { p.y = -15; p.x = Math.random() * canvas.width; }
+          if (p.x > canvas.width + 20) p.x = -15;
+          if (p.x < -20) p.x = canvas.width + 15;
+
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.angle);
+          ctx.fillStyle = 'rgba(232, 122, 144, 0.52)';
+          ctx.beginPath();
+          ctx.ellipse(0, 0, p.r, p.r * 0.58, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        });
+      }
+      requestAnimationFrame(drawPetals);
+    }
+    window.onload = function () {
+      drawPetals();
+    };
+
+    document.getElementById('toggle-petals').addEventListener('click', function () {
+      petalsOn = !petalsOn;
+      canvas.classList.toggle('hidden-canvas', !petalsOn);
+      this.textContent = petalsOn ? '🌸 飄落花瓣：開' : '🌸 飄落花瓣：關';
+    });
+
+    /* ========= 3. 詩詞賞析館互動 ========= */
+    const poemTextToRead = '題都城南莊，唐，崔護。去年今日此門中，人面桃花相映紅。人面不知何處去，桃花依舊笑春風。';
+    const speakBtn = document.getElementById('btn-speak');
+    let isSpeaking = false;
+
+    function resetSpeakBtn() {
+      isSpeaking = false;
+      speakBtn.textContent = '🔊 朗讀全詩';
+      speakBtn.classList.remove('active-toggle');
+      speakBtn.classList.add('primary');
+    }
+
+    speakBtn.addEventListener('click', () => {
+      const notice = document.getElementById('speech-notice');
+      if (!('speechSynthesis' in window)) {
+        notice.classList.remove('hidden');
+        return;
+      }
+      notice.classList.add('hidden');
+
+      // 若正在朗讀，再次點擊則立即停止並恢復按鈕狀態
+      if (isSpeaking) {
+        window.speechSynthesis.cancel();
+        resetSpeakBtn();
+        return;
+      }
+
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(poemTextToRead);
+        utter.lang = 'zh-TW';
+        utter.rate = 1.0;
+        const voices = window.speechSynthesis.getVoices();
+        const twVoice = voices.find(v => v.lang.includes('zh-TW') || v.lang.includes('zh_TW'));
+        if (twVoice) utter.voice = twVoice;
+
+        utter.onend = resetSpeakBtn;
+        utter.onerror = resetSpeakBtn;
+
+        isSpeaking = true;
+        speakBtn.textContent = '⏹ 停止朗讀';
+        speakBtn.classList.remove('primary');
+        speakBtn.classList.add('active-toggle');
+        window.speechSynthesis.speak(utter);
+      } catch (err) {
+        resetSpeakBtn();
+        notice.classList.remove('hidden');
+      }
+    });
+
+    document.getElementById('btn-trans').addEventListener('click', function () {
+      const box = document.getElementById('translation-box');
+      const isHidden = box.classList.toggle('hidden');
+      this.classList.toggle('active-toggle', !isHidden);
+    });
+
+    document.getElementById('btn-meter').addEventListener('click', function () {
+      const stage = document.getElementById('poem-stage');
+      const shown = stage.classList.toggle('show-meter');
+      this.classList.toggle('active-toggle', shown);
+    });
+
+    const kwData = {
+      ducheng: { title: '【課本注釋】都城', body: '指唐朝京城長安。' },
+      renmian: { title: '【課本注釋】人面', body: '臉孔，詩中指門內姑娘美麗的臉龐。' },
+      yijiu: { title: '【課本注釋】依舊', body: '仍然。' },
+      xiao: { title: '【修辭重點】轉化（擬人法）', body: '將桃花當作人來寫，用「笑」字形容桃花在春風中燦爛盛開的模樣。' }
+    };
+
+    document.querySelectorAll('.kw').forEach(el => {
+      el.addEventListener('click', () => {
+        const info = kwData[el.dataset.key];
+        document.getElementById('kw-title').textContent = info.title;
+        document.getElementById('kw-body').textContent = info.body;
+        document.getElementById('kw-popover').classList.remove('hidden');
+      });
+    });
+
+    /* ========= 4. 時光對照拉桿 ========= */
+    const rangeInput = document.getElementById('compare-range');
+    const topLayer = document.getElementById('compare-top');
+    const divider = document.getElementById('compare-divider');
+    const handle = document.getElementById('compare-handle');
+
+    rangeInput.addEventListener('input', e => {
+      const val = e.target.value;
+      topLayer.style.clipPath = `inset(0 ${100 - val}% 0 0)`;
+      divider.style.left = `${val}%`;
+      handle.style.left = `${val}%`;
+    });
+
+    /* ========= 5. 詩句拼圖遊戲 ========= */
+    const correctPoem = [
+      '去年今日此門中',
+      '人面桃花相映紅',
+      '人面不知何處去',
+      '桃花依舊笑春風'
+    ];
+    let currentSlots = [null, null, null, null];
+
+    function initPuzzle() {
+      currentSlots = [null, null, null, null];
+      const bank = document.getElementById('puzzle-bank');
+      bank.innerHTML = '';
+      document.getElementById('puzzle-msg').textContent = '';
+
+      const shuffled = [...correctPoem].sort(() => Math.random() - 0.5);
+      shuffled.forEach((line, idx) => {
+        const btn = document.createElement('button');
+        btn.className = 'puzzle-chip';
+        btn.type = 'button';
+        btn.textContent = line;
+        btn.dataset.id = idx;
+        btn.addEventListener('click', () => {
+          const emptyIdx = currentSlots.findIndex(s => s === null);
+          if (emptyIdx === -1) return;
+          currentSlots[emptyIdx] = { line, id: idx };
+          btn.classList.add('used');
+          renderSlots();
+        });
+        bank.appendChild(btn);
+      });
+      renderSlots();
+    }
+
+    function renderSlots() {
+      const slotEls = document.querySelectorAll('.puzzle-slot');
+      const labels = ['第一句', '第二句', '第三句', '第四句'];
+      slotEls.forEach((el, i) => {
+        el.className = 'puzzle-slot';
+        if (currentSlots[i]) {
+          el.textContent = currentSlots[i].line;
+          el.classList.add('filled');
+        } else {
+          el.textContent = labels[i];
+        }
+      });
+    }
+
+    document.querySelectorAll('.puzzle-slot').forEach((el, i) => {
+      el.addEventListener('click', () => {
+        if (!currentSlots[i]) return;
+        const removed = currentSlots[i];
+        currentSlots[i] = null;
+        const chip = document.querySelector(`.puzzle-chip[data-id="${removed.id}"]`);
+        if (chip) chip.classList.remove('used');
+        document.getElementById('puzzle-msg').textContent = '';
+        renderSlots();
+      });
+    });
+
+    document.getElementById('btn-check-puzzle').addEventListener('click', () => {
+      const msg = document.getElementById('puzzle-msg');
+      if (currentSlots.some(s => s === null)) {
+        msg.style.color = '#D9536F';
+        msg.textContent = '請先填滿四個空格喔！';
+        return;
+      }
+      let allRight = true;
+      document.querySelectorAll('.puzzle-slot').forEach((el, i) => {
+        if (currentSlots[i].line === correctPoem[i]) {
+          el.classList.add('correct');
+        } else {
+          el.classList.add('wrong');
+          allRight = false;
+        }
+      });
+      if (allRight) {
+        msg.style.color = '#256140';
+        msg.textContent = '🎉 太棒了！順序完全正確！';
+      } else {
+        msg.style.color = '#D9536F';
+        msg.textContent = '還差一點點，點擊紅色的格子可以重新調整喔！';
+      }
+    });
+
+    document.getElementById('btn-reset-puzzle').addEventListener('click', initPuzzle);
+    initPuzzle();
+
+    /* ========= 6. 課本隨堂測驗（10 題） ========= */
+    const quizQuestions = [
+      {
+        q: '1. 詩人是在什麼季節來到長安城南邊？',
+        opts: ['(A) 秋天', '(B) 春天', '(C) 夏天', '(D) 冬天'],
+        ans: 1,
+        exp: '從詩中的「桃花」盛開與「春風」可以清楚判斷，季節為春天。'
+      },
+      {
+        q: '2. 詩人第二年重遊舊地時，發生了什麼情況？',
+        opts: ['(A) 人面桃花相映紅', '(B) 人面不知何處去', '(C) 人面桃花皆無蹤', '(D) 姑娘出門迎接他'],
+        ans: 1,
+        exp: '第二年重遊舊地時，桃花依舊盛開，但姑娘已不知去向（人面不知何處去）。'
+      },
+      {
+        q: '3. 關於〈題都城南莊〉的體裁與作者，下列敘述何者正確？',
+        opts: ['(A) 宋代蘇軾所寫的五言絕句', '(B) 唐代崔護所寫的七言絕句', '(C) 唐代李白所寫的七言律詩', '(D) 宋代陸游所寫的七言絕句'],
+        ans: 1,
+        exp: '本詩為唐代詩人崔護所作，全詩四句、每句七字，屬於「七言絕句」。'
+      },
+      {
+        q: '4. 詩題中的「都城」指的是哪一座城市？',
+        opts: ['(A) 洛陽', '(B) 開封', '(C) 長安', '(D) 建康'],
+        ans: 2,
+        exp: '課本注釋：「都城：指唐朝京城長安」。'
+      },
+      {
+        q: '5. 詩句「去年今日此門中，人面桃花相映紅」中的「人面」，在詩中是指什麼？',
+        opts: ['(A) 詩人自己的倒影', '(B) 路過的行人面孔', '(C) 門上畫的門神臉譜', '(D) 門內姑娘美麗的臉龐'],
+        ans: 3,
+        exp: '課本注釋「人面：臉孔」，結合詩意即指門內姑娘美麗的臉龐。'
+      },
+      {
+        q: '6. 「桃花依舊笑春風」一句中，「依舊」的意思與下列哪一個詞語最接近？',
+        opts: ['(A) 仍然', '(B) 突然', '(C) 偶爾', '(D) 已經'],
+        ans: 0,
+        exp: '課本注釋：「依舊：仍然」。'
+      },
+      {
+        q: '7. 根據課本賞析，去年崔護路過長安城南邊這戶人家時，做了什麼事？',
+        opts: ['(A) 向一位美麗的姑娘問路', '(B) 向一位美麗的姑娘要水喝', '(C) 幫這戶人家修繕大門', '(D) 買了一束盛開的桃花'],
+        ans: 1,
+        exp: '課本賞析提到：「崔護路過長安城南邊，向一位美麗的姑娘要水喝。」'
+      },
+      {
+        q: '8. 「桃花依舊笑春風」使用了「轉化」修辭（擬人法），請問是從哪一個字可以看出將桃花當作人來寫？',
+        opts: ['(A) 桃', '(B) 舊', '(C) 笑', '(D) 風'],
+        ans: 2,
+        exp: '「笑」是人類的表情動作，詩人用來形容桃花在春風中盛開的模樣，屬於轉化（擬人）修辭。'
+      },
+      {
+        q: '9. 本詩的韻腳字為「中、紅、風」，請問它們押的是哪一個韻母？',
+        opts: ['(A) ㄢ', '(B) ㄣ', '(C) ㄤ', '(D) ㄥ'],
+        ans: 3,
+        exp: '中（ㄓㄨㄥ）、紅（ㄏㄨㄥˊ）、風（ㄈㄥ），三字皆押「ㄥ」韻。'
+      },
+      {
+        q: '10. 課本諺語「家有梧桐樹，自有鳳凰來」蘊含的道理與下列何者最相似？',
+        opts: [
+          '(A) 只要自身具備優良條件，自然能吸引優秀人才或好事上門',
+          '(B) 家裡一定要種植昂貴的樹木，才能帶來好運氣',
+          '(C) 機會是不等人的，必須主動出擊才能獲得成功',
+          '(D) 遠親不如近鄰，平時要多與鄰居保持良好關係'
+        ],
+        ans: 0,
+        exp: '傳說鳳凰只棲息在梧桐樹上，比喻只要自身具備優良條件，自然能吸引優秀人才或好事上門。'
+      }
+    ];
+
+    let qIndex = 0;
+    let score = 0;
+    let wrongList = [];
+
+    function startQuiz() {
+      qIndex = 0;
+      score = 0;
+      wrongList = [];
+      document.getElementById('quiz-body').classList.remove('hidden');
+      document.getElementById('quiz-result').classList.add('hidden');
+      renderQuestion();
+    }
+
+    function renderQuestion() {
+      const item = quizQuestions[qIndex];
+      document.getElementById('q-counter').textContent = `第 ${qIndex + 1} / ${quizQuestions.length} 題`;
+      document.getElementById('q-score').textContent = `目前得分：${score}`;
+      document.getElementById('progress-fill').style.width = `${(qIndex / quizQuestions.length) * 100}%`;
+      document.getElementById('q-text').textContent = item.q;
+
+      const optWrap = document.getElementById('q-options');
+      optWrap.innerHTML = '';
+      item.opts.forEach((opt, i) => {
+        const btn = document.createElement('button');
+        btn.className = 'opt-btn';
+        btn.type = 'button';
+        btn.textContent = opt;
+        btn.addEventListener('click', () => handleAnswer(i, btn));
+        optWrap.appendChild(btn);
+      });
+
+      const fb = document.getElementById('q-feedback');
+      fb.classList.add('hidden');
+      document.getElementById('btn-next-q').classList.add('hidden');
+    }
+
+    function handleAnswer(choice, clickedBtn) {
+      const item = quizQuestions[qIndex];
+      const allBtns = document.querySelectorAll('.opt-btn');
+      allBtns.forEach(b => { b.disabled = true; });
+
+      const fb = document.getElementById('q-feedback');
+      if (choice === item.ans) {
+        clickedBtn.classList.add('correct');
+        score += 10;
+        fb.innerHTML = `<strong>🌸 答對了！</strong> ${item.exp}`;
+      } else {
+        clickedBtn.classList.add('wrong');
+        allBtns[item.ans].classList.add('correct');
+        wrongList.push({ q: item.q, correct: item.opts[item.ans], exp: item.exp });
+        fb.innerHTML = `<strong>💡 再記一下：</strong> 正確答案是 <strong>${item.opts[item.ans]}</strong>。${item.exp}`;
+      }
+      fb.classList.remove('hidden');
+      document.getElementById('q-score').textContent = `目前得分：${score}`;
+
+      const nextBtn = document.getElementById('btn-next-q');
+      nextBtn.textContent = qIndex === quizQuestions.length - 1 ? '查看成績 🏆' : '下一題 ➔';
+      nextBtn.classList.remove('hidden');
+    }
+
+    document.getElementById('btn-next-q').addEventListener('click', () => {
+      qIndex++;
+      if (qIndex < quizQuestions.length) {
+        renderQuestion();
+      } else {
+        showResult();
+      }
+    });
+
+    function showResult() {
+      document.getElementById('quiz-body').classList.add('hidden');
+      document.getElementById('final-score').textContent = score;
+      document.getElementById('final-title').textContent =
+        score === 100 ? '🌸 滿分通關！你是唐詩小達人！' :
+        score >= 80 ? '👏 表現非常優秀！' :
+        '💪 繼續加油，再複習一次會更熟練！';
+      document.getElementById('final-desc').textContent = `本次共答對 ${quizQuestions.length - wrongList.length} / ${quizQuestions.length} 題。`;
+
+      const review = document.getElementById('wrong-review');
+      review.innerHTML = '';
+      if (wrongList.length > 0) {
+        const heading = document.createElement('h4');
+        heading.className = 'font-bold text-[#2B2A29]';
+        heading.textContent = '📌 錯題複習筆記：';
+        review.appendChild(heading);
+        wrongList.forEach(w => {
+          const div = document.createElement('div');
+          div.className = 'p-3.5 rounded-xl bg-[#FDF4F6] border border-[#F2CFD7] text-sm';
+          div.innerHTML = `<strong>${w.q}</strong><br/>正解：${w.correct}<br/><span class="text-[#6E6A65]">解析：${w.exp}</span>`;
+          review.appendChild(div);
+        });
+      }
+      document.getElementById('quiz-result').classList.remove('hidden');
+    }
+
+    document.getElementById('btn-retry-quiz').addEventListener('click', startQuiz);
+    startQuiz();
+  </script>
+</body>
+</html>
